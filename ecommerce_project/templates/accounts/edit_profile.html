@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Edit Profile – ShopNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-9 col-lg-8">
+
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+        <h3 class="fw-bold mb-0">Edit Profile</h3>
+      </div>
+
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+          <!--
+            Two ModelForms rendered together in one <form> tag.
+            Both helpers have form_tag=False so we wrap them manually.
+          -->
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            {# Render user update fields (no <form> tag) #}
+            {% crispy u_form %}
+
+            {# Render profile update fields (no <form> tag) #}
+            {% crispy p_form %}
+
+            <div class="d-flex gap-2 mt-4">
+              <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-check-lg me-1"></i>Save Changes
+              </button>
+              <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">
+                Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

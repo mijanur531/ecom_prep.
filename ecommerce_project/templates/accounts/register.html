@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Create Account – ShopNest{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+
+          <div class="text-center mb-4">
+            <i class="bi bi-person-plus-fill display-4 text-primary"></i>
+            <h3 class="fw-bold mt-2 mb-1">Create Account</h3>
+            <p class="text-muted small">Join ShopNest and start shopping!</p>
+          </div>
+
+          {% crispy form %}
+
+          <hr class="my-4">
+          <p class="text-center text-muted mb-0 small">
+            Already have an account?
+            <a href="{% url 'accounts:login' %}" class="text-primary fw-semibold">Sign in</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

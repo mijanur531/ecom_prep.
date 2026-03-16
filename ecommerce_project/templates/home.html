@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}ShopNest – Home{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero Banner ── -->
+<section class="hero-section">
+  <div id="heroCarousel" class="carousel slide" data-bs-ride="carousel">
+    <div class="carousel-inner">
+      <div class="carousel-item active">
+        <div class="hero-slide bg-gradient-primary d-flex align-items-center">
+          <div class="container">
+            <div class="row align-items-center py-5">
+              <div class="col-lg-6">
+                <span class="badge bg-warning text-dark mb-3 px-3 py-2">New Arrivals</span>
+                <h1 class="display-4 fw-bold text-white mb-4">Discover the Latest<br>Trends & Deals</h1>
+                <p class="lead text-white-75 mb-4">Shop thousands of products with fast delivery and easy returns.</p>
+                <a href="{% url 'products:product_list' %}" class="btn btn-light btn-lg px-4 me-3">
+                  Shop Now <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+                <a href="#categories" class="btn btn-outline-light btn-lg px-4">Browse Categories</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Feature Badges ── -->
+<section class="py-4 bg-light border-bottom">
+  <div class="container">
+    <div class="row g-3 text-center">
+      <div class="col-6 col-md-3">
+        <div class="d-flex align-items-center justify-content-center gap-2">
+          <i class="bi bi-truck fs-4 text-primary"></i>
+          <div class="text-start">
+            <div class="fw-semibold small">Free Delivery</div>
+            <div class="text-muted" style="font-size:.75rem">On orders above ₹500</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="d-flex align-items-center justify-content-center gap-2">
+          <i class="bi bi-arrow-counterclockwise fs-4 text-success"></i>
+          <div class="text-start">
+            <div class="fw-semibold small">Easy Returns</div>
+            <div class="text-muted" style="font-size:.75rem">7-day return policy</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="d-flex align-items-center justify-content-center gap-2">
+          <i class="bi bi-shield-check fs-4 text-warning"></i>
+          <div class="text-start">
+            <div class="fw-semibold small">Secure Payment</div>
+            <div class="text-muted" style="font-size:.75rem">100% protected</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="d-flex align-items-center justify-content-center gap-2">
+          <i class="bi bi-headset fs-4 text-info"></i>
+          <div class="text-start">
+            <div class="fw-semibold small">24/7 Support</div>
+            <div class="text-muted" style="font-size:.75rem">Always here to help</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Categories ── -->
+<section id="categories" class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="fw-bold h3 mb-0">Shop by Category</h2>
+      <a href="{% url 'products:product_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+    </div>
+    <div class="row g-3">
+      {% for category in categories %}
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'products:category_detail' slug=category.slug %}"
+           class="card text-center border-0 shadow-sm h-100 text-decoration-none category-card">
+          <div class="card-body py-4">
+            {% if category.image %}
+            <img src="{{ category.image.url }}" alt="{{ category.name }}"
+                 class="mb-3 rounded-circle" width="60" height="60" style="object-fit:cover;">
+            {% else %}
+            <div class="category-icon mb-3">
+              <i class="bi bi-grid fs-2 text-primary"></i>
+            </div>
+            {% endif %}
+            <p class="card-text fw-semibold small text-dark mb-0">{{ category.name }}</p>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── Featured Products ── -->
+{% if featured_products %}
+<section class="py-5 bg-light">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="fw-bold h3 mb-0">⭐ Featured Products</h2>
+      <a href="{% url 'products:product_list' %}" class="btn btn-outline-primary btn-sm">See All</a>
+    </div>
+    <div class="row g-4">
+      {% for product in featured_products %}
+      {% include 'products/_product_card.html' %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ── Sale Banner ── -->
+<section class="py-5 bg-danger text-white text-center">
+  <div class="container">
+    <h2 class="fw-bold display-6 mb-2">🔥 Hot Deals – Up to 50% Off!</h2>
+    <p class="lead mb-4">Limited time offers on top-selling products. Don't miss out!</p>
+    <a href="{% url 'products:product_list' %}?sort=price_asc" class="btn btn-warning btn-lg px-5 fw-bold">
+      Shop the Sale
+    </a>
+  </div>
+</section>
+
+<!-- ── New Arrivals ── -->
+{% if new_arrivals %}
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="fw-bold h3 mb-0">🆕 New Arrivals</h2>
+      <a href="{% url 'products:product_list' %}?sort=newest" class="btn btn-outline-primary btn-sm">See All</a>
+    </div>
+    <div class="row g-4">
+      {% for product in new_arrivals %}
+      {% include 'products/_product_card.html' %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

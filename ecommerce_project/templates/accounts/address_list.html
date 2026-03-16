@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}My Addresses – ShopNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0"><i class="bi bi-geo-alt me-2 text-primary"></i>Saved Addresses</h2>
+    <a href="{% url 'accounts:add_address' %}" class="btn btn-primary">
+      <i class="bi bi-plus me-1"></i>Add New Address
+    </a>
+  </div>
+
+  {% if addresses %}
+  <div class="row g-3">
+    {% for address in addresses %}
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100 {% if address.is_default %}border-start border-primary border-3{% endif %}">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <span class="fw-bold">{{ address.full_name }}</span>
+              <span class="badge bg-light text-dark border ms-2">{{ address.get_address_type_display }}</span>
+              {% if address.is_default %}
+              <span class="badge bg-primary ms-1">Default</span>
+              {% endif %}
+            </div>
+          </div>
+          <p class="text-muted small mb-1">{{ address.get_full_address }}</p>
+          <p class="text-muted small mb-3"><i class="bi bi-telephone me-1"></i>{{ address.phone }}</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'accounts:edit_address' address.pk %}"
+               class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-pencil me-1"></i>Edit
+            </a>
+            {% if not address.is_default %}
+            <form action="{% url 'accounts:set_default_address' address.pk %}" method="post" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-primary">Set Default</button>
+            </form>
+            <form action="{% url 'accounts:delete_address' address.pk %}" method="post" class="d-inline"
+                  onsubmit="return confirm('Delete this address?')">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="bi bi-geo-alt display-1 d-block mb-3"></i>
+    <h4>No saved addresses</h4>
+    <p>Add an address to speed up checkout.</p>
+    <a href="{% url 'accounts:add_address' %}" class="btn btn-primary mt-2">Add Address</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

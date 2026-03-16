@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% load static crispy_forms_tags %}
+
+{% block title %}All Products – ShopNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+      <li class="breadcrumb-item active">Products</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+
+    <!-- ── Sidebar Filters ── -->
+    <div class="col-lg-3">
+      <div class="card border-0 shadow-sm sticky-top" style="top:80px;">
+        <div class="card-header bg-white border-0 pt-3 pb-0">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-funnel me-2 text-primary"></i>Filters
+          </h6>
+        </div>
+        <div class="card-body pt-3">
+
+          {# Category radio list (manual — needs dynamic queryset) #}
+          {% if categories %}
+          <h6 class="fw-semibold small text-uppercase text-muted mb-2">Categories</h6>
+          <div class="mb-3">
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="radio" name="category"
+                     id="cat_all" value=""
+                     {% if not request.GET.category %}checked{% endif %}
+                     form="filterForm" onchange="document.getElementById('filterForm').submit()">
+              <label class="form-check-label small" for="cat_all">All Categories</label>
+            </div>
+            {% for cat in categories %}
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="radio" name="category"
+                     id="cat_{{ cat.id }}" value="{{ cat.slug }}"
+                     {% if request.GET.category == cat.slug %}checked{% endif %}
+                     form="filterForm" onchange="document.getElementById('filterForm').submit()">
+              <label class="form-check-label small" for="cat_{{ cat.id }}">{{ cat.name }}</label>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {# Brand checkboxes (manual) #}
+          {% if brands %}
+          <h6 class="fw-semibold small text-uppercase text-muted mb-2">Brands</h6>
+          <div class="mb-3">
+            {% for brand in brands %}
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="checkbox" name="brand"
+                     id="brand_{{ brand.id }}" value="{{ brand.slug }}"
+                     {% if request.GET.brand == brand.slug %}checked{% endif %}
+                     form="filterForm" onchange="document.getElementById('filterForm').submit()">
+              <label class="form-check-label small" for="brand_{{ brand.id }}">{{ brand.name }}</label>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {# Crispy form renders price range + in_stock + sort + hidden fields + buttons #}
+          {% crispy filter_form %}
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Product Grid ── -->
+    <div class="col-lg-9">
+
+      <!-- Toolbar -->
+      <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+          {% if search_query %}
+            <h5 class="mb-0">Results for "<strong>{{ search_query }}</strong>"</h5>
+          {% elif current_category %}
+            <h5 class="mb-0">{{ current_category.name }}</h5>
+          {% else %}
+            <h5 class="mb-0">All Products</h5>
+          {% endif %}
+          <small class="text-muted">
+            {{ paginator.count }} product{{ paginator.count|pluralize }} found
+          </small>
+        </div>
+
+        <!-- Inline sort selector -->
+        <select class="form-select form-select-sm w-auto" onchange="sortProducts(this.value)">
+          <option value="newest"     {% if current_sort == 'newest'     %}selected{% endif %}>Newest</option>
+          <option value="price_asc"  {% if current_sort == 'price_asc'  %}selected{% endif %}>Price: Low → High</option>
+          <option value="price_desc" {% if current_sort == 'price_desc' %}selected{% endif %}>Price: High → Low</option>
+          <option value="name_asc"   {% if current_sort == 'name_asc'   %}selected{% endif %}>Name: A → Z</option>
+        </select>
+      </div>
+
+      <!-- Active filter pills -->
+      {% if request.GET.q or request.GET.min_price or request.GET.max_price or request.GET.in_stock %}
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="badge bg-light text-dark border">
+          Active filters:
+        </span>
+        {% if request.GET.q %}
+        <span class="badge bg-primary">
+          Search: {{ request.GET.q }}
+          <a href="?{% if request.GET.sort %}sort={{ request.GET.sort }}{% endif %}"
+             class="text-white ms-1 text-decoration-none">✕</a>
+        </span>
+        {% endif %}
+        {% if request.GET.min_price %}
+        <span class="badge bg-secondary">Min: ₹{{ request.GET.min_price }}</span>
+        {% endif %}
+        {% if request.GET.max_price %}
+        <span class="badge bg-secondary">Max: ₹{{ request.GET.max_price }}</span>
+        {% endif %}
+        {% if request.GET.in_stock %}
+        <span class="badge bg-success">In Stock</span>
+        {% endif %}
+        <a href="{% url 'products:product_list' %}" class="badge bg-danger text-decoration-none">
+          Clear All ✕
+        </a>
+      </div>
+      {% endif %}
+
+      <!-- Products grid -->
+      {% if products %}
+      <div class="row g-4">
+        {% for product in products %}
+        {% include 'products/_product_card.html' %}
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if is_paginated %}
+      <nav class="mt-5 d-flex justify-content-center">
+        <ul class="pagination">
+          {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link"
+               href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">
+              <i class="bi bi-chevron-left"></i>
+            </a>
+          </li>
+          {% endif %}
+          {% for num in page_obj.paginator.page_range %}
+          <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+            <a class="page-link"
+               href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}">
+              {{ num }}
+            </a>
+          </li>
+          {% endfor %}
+          {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link"
+               href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}">
+              <i class="bi bi-chevron-right"></i>
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+
+      {% else %}
+      <div class="text-center py-5">
+        <i class="bi bi-search display-1 text-muted"></i>
+        <h4 class="mt-3 text-muted">No products found</h4>
+        <p class="text-muted">Try adjusting your filters or search term.</p>
+        <a href="{% url 'products:product_list' %}" class="btn btn-primary">Browse All Products</a>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function sortProducts(value) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('sort', value);
+  url.searchParams.delete('page');
+  window.location.href = url.toString();
+}
+</script>
+{% endblock %}

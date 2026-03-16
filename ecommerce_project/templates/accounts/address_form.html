@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ action }} Address – ShopNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{% url 'accounts:address_list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+        <h3 class="fw-bold mb-0">
+          <i class="bi bi-geo-alt me-2 text-primary"></i>{{ action }} Address
+        </h3>
+      </div>
+
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+          {% crispy form %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

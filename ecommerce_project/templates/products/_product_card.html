@@ -1,0 +1,104 @@
+{% load static %}
+<div class="col-6 col-md-4 col-lg-3">
+  <div class="card product-card h-100 border-0 shadow-sm">
+
+    <!-- Badges -->
+    <div class="position-relative">
+      <a href="{{ product.get_absolute_url }}">
+        <img src="{{ product.get_main_image }}" class="card-img-top product-thumbnail"
+             alt="{{ product.name }}" style="height:220px;object-fit:cover;">
+      </a>
+      {% if product.discount_percentage %}
+      <span class="badge bg-danger position-absolute top-0 start-0 m-2">
+        -{{ product.discount_percentage }}%
+      </span>
+      {% endif %}
+      {% if not product.is_in_stock %}
+      <div class="out-of-stock-overlay position-absolute top-0 start-0 w-100 h-100
+                  d-flex align-items-center justify-content-center">
+        <span class="badge bg-dark fs-6 px-3 py-2">Out of Stock</span>
+      </div>
+      {% endif %}
+
+      <!-- Quick action buttons -->
+      <div class="product-actions position-absolute top-0 end-0 m-2 d-flex flex-column gap-1">
+        {% if user.is_authenticated %}
+        <form action="{% url 'wishlist:toggle_wishlist' product.pk %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-white rounded-circle shadow-sm wishlist-btn"
+                  title="Add to Wishlist">
+            <i class="bi bi-heart text-danger"></i>
+          </button>
+        </form>
+        {% endif %}
+        <a href="{{ product.get_absolute_url }}" class="btn btn-sm btn-white rounded-circle shadow-sm"
+           title="Quick View">
+          <i class="bi bi-eye text-secondary"></i>
+        </a>
+      </div>
+    </div>
+
+    <div class="card-body d-flex flex-column p-3">
+      <!-- Category -->
+      {% if product.category %}
+      <small class="text-muted text-uppercase fw-semibold mb-1" style="font-size:.7rem;letter-spacing:.5px;">
+        {{ product.category.name }}
+      </small>
+      {% endif %}
+
+      <!-- Name -->
+      <h6 class="card-title mb-1">
+        <a href="{{ product.get_absolute_url }}"
+           class="text-dark text-decoration-none product-name">{{ product.name }}</a>
+      </h6>
+
+      <!-- Rating -->
+      <div class="d-flex align-items-center gap-1 mb-2">
+        {% with avg=product.average_rating count=product.review_count %}
+        <div class="star-rating">
+          {% for i in "12345" %}
+            {% if forloop.counter <= avg %}
+              <i class="bi bi-star-fill text-warning" style="font-size:.75rem;"></i>
+            {% else %}
+              <i class="bi bi-star text-warning" style="font-size:.75rem;"></i>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <small class="text-muted">({{ count }})</small>
+        {% endwith %}
+      </div>
+
+      <!-- Price -->
+      <div class="mt-auto">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="fw-bold text-primary fs-5">₹{{ product.current_price }}</span>
+          {% if product.sale_price %}
+          <small class="text-muted text-decoration-line-through">₹{{ product.price }}</small>
+          {% endif %}
+        </div>
+
+        <!-- Low stock warning -->
+        {% if product.is_low_stock %}
+        <small class="text-warning d-block mb-1">
+          <i class="bi bi-exclamation-triangle me-1"></i>Only {{ product.stock }} left!
+        </small>
+        {% endif %}
+
+        <!-- Add to Cart -->
+        {% if product.is_in_stock %}
+        <form action="{% url 'cart:add_to_cart' product.pk %}" method="post" class="add-to-cart-form">
+          {% csrf_token %}
+          <input type="hidden" name="quantity" value="1">
+          <button type="submit" class="btn btn-primary btn-sm w-100">
+            <i class="bi bi-bag-plus me-1"></i>Add to Cart
+          </button>
+        </form>
+        {% else %}
+        <button class="btn btn-secondary btn-sm w-100" disabled>
+          <i class="bi bi-x-circle me-1"></i>Out of Stock
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>

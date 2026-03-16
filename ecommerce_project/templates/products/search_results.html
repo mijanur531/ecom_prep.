@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Search: "{{ query }}" – ShopNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="mb-4">
+    <h2 class="fw-bold mb-1">
+      {% if query %}Search Results for "<span class="text-primary">{{ query }}</span>"
+      {% else %}All Products{% endif %}
+    </h2>
+    <p class="text-muted">{{ result_count }} result{{ result_count|pluralize }} found</p>
+  </div>
+
+  {% if products %}
+  <div class="row g-4">
+    {% for product in products %}
+    {% include 'products/_product_card.html' %}
+    {% endfor %}
+  </div>
+
+  {% if is_paginated %}
+  <nav class="mt-5 d-flex justify-content-center">
+    <ul class="pagination">
+      {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?q={{ query }}&page={{ page_obj.previous_page_number }}">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      </li>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+      <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+        <a class="page-link" href="?q={{ query }}&page={{ num }}">{{ num }}</a>
+      </li>
+      {% endfor %}
+      {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?q={{ query }}&page={{ page_obj.next_page_number }}">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-search display-1 text-muted d-block mb-3"></i>
+    <h4 class="text-muted">No results found</h4>
+    <p class="text-muted">Try a different keyword or browse our categories.</p>
+    <a href="{% url 'products:product_list' %}" class="btn btn-primary mt-2">Browse All Products</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

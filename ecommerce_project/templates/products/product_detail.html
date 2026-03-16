@@ -1,0 +1,442 @@
+{% extends 'base.html' %}
+{% load static crispy_forms_tags %}
+
+{% block title %}{{ product.name }} – ShopNest{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'products:product_list' %}">Products</a></li>
+      {% if product.category %}
+      <li class="breadcrumb-item">
+        <a href="{% url 'products:category_detail' slug=product.category.slug %}">
+          {{ product.category.name }}
+        </a>
+      </li>
+      {% endif %}
+      <li class="breadcrumb-item active">{{ product.name|truncatechars:35 }}</li>
+    </ol>
+  </nav>
+
+  <!-- ── Main Product Section ── -->
+  <div class="row g-5 mb-5">
+
+    <!-- Images -->
+    <div class="col-lg-5">
+      <div class="main-image-wrap rounded overflow-hidden border mb-3">
+        <img id="mainImage" src="{{ product.get_main_image }}"
+             alt="{{ product.name }}"
+             class="img-fluid w-100"
+             style="height:420px;object-fit:contain;background:#f8f9fa;">
+      </div>
+      {% if images %}
+      <div class="d-flex gap-2 overflow-auto pb-1">
+        {% for img in images %}
+        <img src="{{ img.image.url }}"
+             alt="{{ img.alt_text|default:product.name }}"
+             class="thumbnail-img rounded border flex-shrink-0
+                    {% if img.is_main %}border-primary{% endif %}"
+             style="width:70px;height:70px;object-fit:cover;cursor:pointer;"
+             onclick="swapMain('{{ img.image.url }}', this)">
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Details -->
+    <div class="col-lg-7">
+      <div class="d-flex gap-2 mb-2">
+        {% if product.brand %}
+        <span class="badge bg-light text-dark border">{{ product.brand.name }}</span>
+        {% endif %}
+        {% if product.category %}
+        <a href="{% url 'products:category_detail' slug=product.category.slug %}"
+           class="badge bg-light text-primary border text-decoration-none">
+          {{ product.category.name }}
+        </a>
+        {% endif %}
+      </div>
+
+      <h1 class="h2 fw-bold mb-2">{{ product.name }}</h1>
+
+      <!-- Rating row -->
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="star-rating">
+          {% for i in "12345" %}
+            {% if forloop.counter <= product.average_rating %}
+              <i class="bi bi-star-fill text-warning"></i>
+            {% else %}
+              <i class="bi bi-star text-warning"></i>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <span class="fw-semibold">{{ product.average_rating }}</span>
+        <a href="#reviews" class="text-muted small text-decoration-none">
+          ({{ product.review_count }} review{{ product.review_count|pluralize }})
+        </a>
+        <span class="text-muted">·</span>
+        <small class="text-muted">SKU: {{ product.sku }}</small>
+      </div>
+
+      <!-- Price -->
+      <div class="price-section p-3 bg-light rounded mb-4">
+        <div class="d-flex align-items-center gap-3">
+          <span class="display-6 fw-bold text-primary">₹{{ product.current_price }}</span>
+          {% if product.sale_price %}
+          <div>
+            <span class="text-muted text-decoration-line-through fs-5">₹{{ product.price }}</span>
+            <span class="badge bg-danger ms-2">{{ product.discount_percentage }}% OFF</span>
+          </div>
+          {% endif %}
+        </div>
+        <small class="text-muted">Inclusive of all taxes</small>
+      </div>
+
+      {% if product.short_description %}
+      <p class="text-muted mb-4">{{ product.short_description }}</p>
+      {% endif %}
+
+      <!-- Stock badge -->
+      <div class="mb-4">
+        {% if product.is_in_stock %}
+          {% if product.is_low_stock %}
+          <span class="badge bg-warning text-dark fs-6">
+            <i class="bi bi-exclamation-triangle me-1"></i>Only {{ product.stock }} left!
+          </span>
+          {% else %}
+          <span class="badge bg-success fs-6">
+            <i class="bi bi-check-circle me-1"></i>In Stock
+          </span>
+          {% endif %}
+        {% else %}
+        <span class="badge bg-danger fs-6">
+          <i class="bi bi-x-circle me-1"></i>Out of Stock
+        </span>
+        {% endif %}
+      </div>
+
+      <!-- Variants -->
+      {% if variants %}
+      {% regroup variants by attribute as variant_groups %}
+      {% for group in variant_groups %}
+      <div class="mb-3">
+        <label class="fw-semibold small text-uppercase text-muted mb-2 d-block">
+          {{ group.grouper.name }}
+        </label>
+        <div class="d-flex flex-wrap gap-2">
+          {% for variant in group.list %}
+          <input type="radio" class="btn-check"
+                 name="variant_{{ group.grouper.id }}"
+                 id="var_{{ variant.id }}" value="{{ variant.id }}"
+                 {% if not variant.stock %}disabled{% endif %}>
+          <label class="btn btn-outline-secondary btn-sm" for="var_{{ variant.id }}">
+            {{ variant.value }}
+            {% if variant.price_modifier > 0 %}(+₹{{ variant.price_modifier }}){% endif %}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      <!-- Add to Cart -->
+      {% if product.is_in_stock %}
+      <form action="{% url 'cart:add_to_cart' product.pk %}" method="post"
+            class="add-to-cart-form mb-4">
+        {% csrf_token %}
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <label class="fw-semibold">Qty:</label>
+          <div class="input-group" style="width:130px;">
+            <button type="button" class="btn btn-outline-secondary" onclick="changeQty(-1)">−</button>
+            <input type="number" name="quantity" id="qty"
+                   value="1" min="1" max="{{ product.stock }}"
+                   class="form-control text-center">
+            <button type="button" class="btn btn-outline-secondary" onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <button type="submit" class="btn btn-primary btn-lg px-4">
+            <i class="bi bi-bag-plus me-2"></i>Add to Cart
+          </button>
+          <a href="{% url 'orders:checkout' %}" class="btn btn-success btn-lg px-4">
+            <i class="bi bi-lightning-fill me-2"></i>Buy Now
+          </a>
+          {% if user.is_authenticated %}
+          <form action="{% url 'wishlist:toggle_wishlist' product.pk %}" method="post" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-lg" title="Add to Wishlist">
+              <i class="bi bi-heart"></i>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </form>
+      {% else %}
+      <div class="mb-4">
+        <button class="btn btn-secondary btn-lg px-4" disabled>
+          <i class="bi bi-x-circle me-2"></i>Out of Stock
+        </button>
+      </div>
+      {% endif %}
+
+      <!-- Delivery Strip -->
+      <div class="border rounded p-3 bg-light">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-truck text-primary fs-5"></i>
+          <span class="small"><strong>Free delivery</strong> on orders above ₹500</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-arrow-counterclockwise text-success fs-5"></i>
+          <span class="small"><strong>7-day</strong> easy returns &amp; exchanges</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Tabs ── -->
+  <ul class="nav nav-tabs mb-4" id="productTabs">
+    <li class="nav-item">
+      <a class="nav-link active" data-bs-toggle="tab" href="#description">Description</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" data-bs-toggle="tab" href="#reviews">
+        Reviews
+        <span class="badge bg-secondary ms-1">{{ product.review_count }}</span>
+      </a>
+    </li>
+  </ul>
+
+  <div class="tab-content mb-5">
+
+    <!-- Description Tab -->
+    <div class="tab-pane fade show active" id="description">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+          {{ product.description|linebreaks }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Reviews Tab -->
+    <div class="tab-pane fade" id="reviews">
+      <div class="row g-4">
+
+        <!-- Rating summary -->
+        <div class="col-md-3">
+          <div class="card border-0 shadow-sm text-center p-4 h-100 justify-content-center">
+            <div class="display-4 fw-bold text-primary mb-1">
+              {{ product.average_rating|floatformat:1 }}
+            </div>
+            <div class="mb-2">
+              {% for i in "12345" %}
+              <i class="bi bi-star-fill text-warning fs-5"></i>
+              {% endfor %}
+            </div>
+            <p class="text-muted small mb-0">
+              Based on {{ product.review_count }} review{{ product.review_count|pluralize }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Reviews list + write form -->
+        <div class="col-md-9">
+
+          <!-- Write a review using crispy ReviewForm -->
+          {% if user.is_authenticated and not user_review %}
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 pt-4 pb-0">
+              <h6 class="fw-bold mb-0">
+                <i class="bi bi-pencil-square me-2 text-primary"></i>Write a Review
+              </h6>
+            </div>
+            <div class="card-body">
+              <form action="{% url 'reviews:add_review' product.pk %}"
+                    method="post" enctype="multipart/form-data"
+                    id="reviewForm">
+                {% csrf_token %}
+
+                <!-- Interactive star picker -->
+                <div class="mb-3">
+                  <label class="form-label fw-semibold">
+                    Your Rating <span class="text-danger">*</span>
+                  </label>
+                  <div class="d-flex gap-1 mb-1" id="starPicker">
+                    {% for v in "12345" %}
+                    <span class="star-btn fs-2"
+                          data-value="{{ v }}"
+                          style="cursor:pointer;color:#d1d5db;transition:color .15s;">&#9733;</span>
+                    {% endfor %}
+                  </div>
+                  <input type="hidden" name="rating" id="ratingInput" required>
+                  <small class="text-muted" id="ratingHint">Click a star to rate</small>
+                </div>
+
+                {% crispy review_form %}
+
+              </form>
+            </div>
+          </div>
+
+          {% elif not user.is_authenticated %}
+          <div class="alert alert-info mb-4">
+            <i class="bi bi-info-circle me-2"></i>
+            <a href="{% url 'accounts:login' %}?next={{ request.path }}">Login</a>
+            to write a review.
+          </div>
+          {% elif user_review %}
+          <div class="alert alert-success mb-4">
+            <i class="bi bi-check-circle me-2"></i>
+            You have already reviewed this product.
+          </div>
+          {% endif %}
+
+          <!-- Reviews list -->
+          {% for review in reviews %}
+          <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="rounded-circle bg-primary text-white d-flex align-items-center
+                              justify-content-center fw-bold"
+                       style="width:36px;height:36px;font-size:.85rem;">
+                    {{ review.user.username|first|upper }}
+                  </div>
+                  <div>
+                    <span class="fw-semibold">
+                      {{ review.user.get_full_name|default:review.user.username }}
+                    </span>
+                    {% if review.is_verified_purchase %}
+                    <span class="badge bg-success ms-1 small">
+                      <i class="bi bi-patch-check me-1"></i>Verified
+                    </span>
+                    {% endif %}
+                  </div>
+                </div>
+                <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+              </div>
+
+              <!-- Stars -->
+              <div class="mb-1">
+                {% for i in "12345" %}
+                  {% if forloop.counter <= review.rating %}
+                  <i class="bi bi-star-fill text-warning"></i>
+                  {% else %}
+                  <i class="bi bi-star text-warning"></i>
+                  {% endif %}
+                {% endfor %}
+              </div>
+
+              <h6 class="fw-semibold mb-1">{{ review.title }}</h6>
+              <p class="text-muted mb-2">{{ review.body }}</p>
+
+              {% if review.images.exists %}
+              <div class="d-flex flex-wrap gap-2 mb-2">
+                {% for img in review.images.all %}
+                <img src="{{ img.image.url }}" alt="Review photo"
+                     class="rounded border"
+                     style="height:60px;width:60px;object-fit:cover;cursor:pointer;"
+                     onclick="window.open('{{ img.image.url }}')">
+                {% endfor %}
+              </div>
+              {% endif %}
+
+              <!-- Helpful + Delete -->
+              <div class="d-flex align-items-center gap-3 mt-2 pt-2 border-top">
+                {% if user.is_authenticated %}
+                <form action="{% url 'reviews:mark_helpful' review.pk %}"
+                      method="post" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit"
+                          class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-hand-thumbs-up me-1"></i>
+                    Helpful ({{ review.helpful_count }})
+                  </button>
+                </form>
+                {% if review.user == user %}
+                <form action="{% url 'reviews:delete_review' review.pk %}"
+                      method="post" class="d-inline"
+                      onsubmit="return confirm('Delete this review?')">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+                {% endif %}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div class="text-center py-4 text-muted">
+            <i class="bi bi-chat-square-text display-4 d-block mb-2"></i>
+            No reviews yet. Be the first!
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Related Products -->
+  {% if related_products %}
+  <section>
+    <h4 class="fw-bold mb-4">You May Also Like</h4>
+    <div class="row g-4">
+      {% for product in related_products %}
+      {% include 'products/_product_card.html' %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Image gallery
+function swapMain(src, el) {
+  document.getElementById('mainImage').src = src;
+  document.querySelectorAll('.thumbnail-img').forEach(t => t.classList.remove('border-primary'));
+  el.classList.add('border-primary');
+}
+
+// Qty spinner
+function changeQty(delta) {
+  const input = document.getElementById('qty');
+  if (!input) return;
+  input.value = Math.max(1, Math.min(parseInt(input.max || 999), parseInt(input.value) + delta));
+}
+
+// Star picker
+(function () {
+  const stars   = document.querySelectorAll('#starPicker .star-btn');
+  const hidden  = document.getElementById('ratingInput');
+  const hint    = document.getElementById('ratingHint');
+  const labels  = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
+
+  if (!stars.length) return;
+
+  function paint(upTo) {
+    stars.forEach((s, i) => {
+      s.style.color = i < upTo ? '#ffc107' : '#d1d5db';
+    });
+  }
+
+  stars.forEach((star, idx) => {
+    star.addEventListener('mouseover', () => paint(idx + 1));
+    star.addEventListener('mouseleave', () => paint(hidden.value || 0));
+    star.addEventListener('click', () => {
+      const val = parseInt(star.dataset.value);
+      hidden.value = val;
+      paint(val);
+      if (hint) hint.textContent = labels[val] || '';
+    });
+  });
+})();
+</script>
+{% endblock %}
